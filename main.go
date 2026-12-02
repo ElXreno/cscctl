@@ -37,9 +37,10 @@ func rootCmd() *cobra.Command {
 }
 
 type conn struct {
-	port    string
-	verbose bool
-	timeout time.Duration
+	port         string
+	verbose      bool
+	timeout      time.Duration
+	openTestMenu bool
 }
 
 func addConnFlags(cmd *cobra.Command) *conn {
@@ -47,10 +48,18 @@ func addConnFlags(cmd *cobra.Command) *conn {
 	cmd.Flags().StringVar(&c.port, "port", "", "serial port (default: autodetect Samsung VID 04e8)")
 	cmd.Flags().BoolVar(&c.verbose, "verbose", false, "log every AT command sent and received")
 	cmd.Flags().DurationVar(&c.timeout, "timeout", 6*time.Second, "per-command response timeout")
+	cmd.Flags().BoolVar(&c.openTestMenu, "open-test-menu", false, "open *#0*# test menu via adb before connecting")
 	return c
 }
 
 func (c *conn) open() (*at.Client, error) {
+	if c.openTestMenu {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		if err := device.OpenTestMenu(ctx); err != nil {
+			return nil, err
+		}
+	}
 	name := c.port
 	if name == "" {
 		detected, err := device.DetectSamsungPort()
@@ -228,14 +237,33 @@ func doctorCmd() *cobra.Command {
 				}
 			}
 			if _, err := exec.LookPath("adb"); err == nil {
-				fmt.Println("[ok] adb found (enables 'cscctl list')")
+				fmt.Println("[ok] adb found (enables 'cscctl list', device checks, and --open-test-menu)")
+				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+				defer cancel()
+				if st, err := device.ReadADBStatus(ctx); err == nil {
+					switch st.BlockATCmd {
+					case "0":
+						fmt.Println("[ok] 3GPP AT commands enabled (persist.radio.block_atcmd.status=0)")
+					case "1":
+						fmt.Println("[--] 3GPP AT commands disabled (persist.radio.block_atcmd.status=1; enable in Developer options and reboot if info/set fail)")
+					}
+					switch st.AutoBlocker {
+					case "0":
+						fmt.Println("[ok] Auto Blocker is off")
+					case "1":
+						fmt.Println("[--] Auto Blocker is on (blocks *#0*# and may restrict USB AT access)")
+					}
+				} else {
+					fmt.Printf("[--] adb device checks skipped (%v)\n", err)
+				}
 			} else {
-				fmt.Println("[--] adb not found (optional, used by 'cscctl list')")
+				fmt.Println("[--] adb not found (optional, used by 'cscctl list', device checks, and --open-test-menu)")
 			}
 			fmt.Println()
-			fmt.Println("Setup: enable USB debugging and connect over USB. If the modem port is missing")
-			fmt.Println("or 'set' is rejected, switch USB mode to File transfer (MTP), then enable")
-			fmt.Println("Developer options -> '3GPP AT commands' and dial *#0*#.")
+			fmt.Println("Setup: enable USB debugging and connect over USB in File transfer (MTP) mode.")
+			fmt.Println("On One UI 9 (or if info returns empty DEVCONINFO / set is rejected), enable")
+			fmt.Println("Developer options -> '3GPP AT commands' (requires reboot). If still rejected,")
+			fmt.Println("dial *#0*# (or pass --open-test-menu with adb) and keep the test menu open.")
 			return nil
 		},
 	}

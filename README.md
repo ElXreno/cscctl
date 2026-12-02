@@ -27,17 +27,18 @@ Samsung phones carry a **CSC** (Consumer Software Customization) code that selec
 | Device | Model | Change |
 | --- | --- | --- |
 | Galaxy S25 Ultra | SM-S938B | `EUX` -> `XXV` |
+| Galaxy S24 Ultra | SM-S928B | `KSA` -> `INS` |
 | Galaxy S23 | SM-S911B | `EUX` -> `XXV` |
 | Galaxy A54 5G | SM-A546E | `FWD` -> `EGY` |
 | Galaxy S21+ 5G | SM-G996B | `XEF` -> `XXV` |
 
-All via the no-flash AT method (no `3GPP AT commands` toggle or `*#0*#` dialer code needed); the change persisted after reboot.
+All via the no-flash AT method; the change persisted after reboot. On One UI 9, Developer options -> **3GPP AT commands** (requires a reboot) was needed (and `*#0*#` was also kept open on the S24 Ultra).
 
 ## Requirements
 
 - Linux, with your user in the `dialout` group for serial access (or run as root).
 - A Samsung Galaxy phone connected over USB with **USB debugging** enabled.
-- [`adb`](https://developer.android.com/tools/adb) - only needed for `cscctl list`.
+- [`adb`](https://developer.android.com/tools/adb) - optional; enables `cscctl list`, on-device checks in `cscctl doctor`, and `--open-test-menu`.
 - [Nix](https://nixos.org) (recommended), or Go 1.26+ to build from source.
 
 ## Installation
@@ -145,6 +146,7 @@ Usage:
 Flags:
       --dry-run            print the AT sequence without sending it
   -h, --help               help for set
+      --open-test-menu     open *#0*# test menu via adb before connecting
       --port string        serial port (default: autodetect Samsung VID 04e8)
       --reboot             reboot the device after a successful change (default true)
       --timeout duration   per-command response timeout (default 6s)
@@ -154,10 +156,9 @@ Flags:
 
 ## On-phone setup
 
-1. Enable **USB debugging** (Developer options), connect over USB, and authorize the host.
-2. The modem port shows up automatically - `cscctl` unlocks the AT interface itself.
-
-If the port never appears or `set` is rejected, switch USB mode to **File transfer (MTP)**, and as a last resort enable **3GPP AT commands** in Developer options and dial **`*#0*#`**.
+1. Enable **USB debugging** (Developer options), connect over USB in **File transfer (MTP)** mode, and authorize the host.
+2. On One UI 9 (or if `cscctl info` returns empty `DEVCONINFO` / echo only, or `set` is rejected), enable **3GPP AT commands** in Developer options and reboot the phone.
+3. If commands are still rejected, dial **`*#0*#`** and keep the test menu open while running `cscctl` (or pass `--open-test-menu` with `adb` connected and the screen unlocked).
 
 ## How it works
 
@@ -181,6 +182,7 @@ AT+CFUN=1,1            (reboot)
 ## Troubleshooting
 
 - **`no Samsung serial port found`** - set USB to File transfer (MTP), replug, and confirm you are in the `dialout` group (`cscctl doctor`). Pass `--port /dev/ttyACM0` to override autodetect.
+- **`no DEVCONINFO fields in response` (or only `+USB READY | AT+DEVCONINFO`)** - enable Developer options -> **3GPP AT commands**, reboot the phone, and retry. If it still happens, dial `*#0*#` (or pass `--open-test-menu`) and keep the test menu open; `cscctl doctor` reports both `3GPP AT commands` and Auto Blocker status when `adb` is connected.
 - **`+CME Error:PACM(AP),NOT_ALLOWED_SLO`** - the phone answers this while its screen is locked. Unlock it, keep the screen on (Developer options > Stay awake), and retry.
 - **CSC reverts after reboot** - your firmware blocked the in-place change; flash the target region's `HOME_CSC` with [Thor](https://github.com/Samsung-Loki/Thor) or odin4 instead (still no wipe).
 - **No VoLTE / Wi-Fi calling after switching** - revert with `cscctl set <OLD_CSC>`; some regions' IMS profiles do not match every carrier.

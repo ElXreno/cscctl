@@ -47,3 +47,29 @@ func TestParseCSCList(t *testing.T) {
 		t.Errorf("expected 4 unique codes, got %d: %v", n, got)
 	}
 }
+
+func TestParseADBStatus(t *testing.T) {
+	st := parseADBStatus("0\n---\n0\n")
+	if st.BlockATCmd != "0" || st.AutoBlocker != "0" {
+		t.Errorf("got %+v, want BlockATCmd=0 AutoBlocker=0", st)
+	}
+	st = parseADBStatus("1\n---\nnull\n")
+	if st.BlockATCmd != "1" || st.AutoBlocker != "" {
+		t.Errorf("got %+v, want BlockATCmd=1 AutoBlocker=''", st)
+	}
+}
+
+func TestParsePoundCenter(t *testing.T) {
+	dump := `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+  <node index="0" resource-id="com.samsung.android.dialer:id/star" bounds="[108,2120][516,2416]" />
+  <node index="2" resource-id="com.samsung.android.dialer:id/pound" bounds="[924,2120][1332,2416]" />
+</hierarchy>`
+	x, y, ok := parsePoundCenter(dump)
+	if !ok || x != 1128 || y != 2268 {
+		t.Errorf("parsePoundCenter() = (%d, %d, %v), want (1128, 2268, true)", x, y, ok)
+	}
+	if _, _, ok := parsePoundCenter("<hierarchy></hierarchy>"); ok {
+		t.Errorf("expected ok=false on empty dump")
+	}
+}
