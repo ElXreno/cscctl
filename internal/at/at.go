@@ -99,13 +99,14 @@ func (c *Client) finish(command, raw string, ok bool) Response {
 
 func terminated(s string) (done, ok bool) {
 	for _, line := range splitLines(s) {
-		switch line {
+		upper := strings.ToUpper(line)
+		switch upper {
 		case "OK":
 			return true, true
 		case "ERROR":
 			return true, false
 		}
-		if strings.HasPrefix(line, "+CME ERROR") || strings.HasPrefix(line, "+CMS ERROR") {
+		if strings.HasPrefix(upper, "+CME ERROR") || strings.HasPrefix(upper, "+CMS ERROR") {
 			return true, false
 		}
 	}

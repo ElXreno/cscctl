@@ -112,10 +112,7 @@ func (c *Changer) SetCSC(csc string) error {
 }
 
 func (c *Changer) Reboot() error {
-	if _, err := c.client.Send("AT+SWATD=0"); err != nil {
-		return err
-	}
-	time.Sleep(c.pause)
+	c.client.SendAll([]string{"AT+SWATD=0"}, c.pause)
 	_, err := c.client.Send("AT+CFUN=1,1")
 	return err
 }
