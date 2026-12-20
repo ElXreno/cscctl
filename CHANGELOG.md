@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/ElXreno/cscctl/compare/v0.3.0...v0.4.0) (2026-12-20)
+
+
+### Features
+
+* add browser web UI and shared protocol spec ([650bb07](https://github.com/ElXreno/cscctl/commit/650bb074851d736c66179e265d71e6f254a72019))
+
+
+### Bug Fixes
+
+* report AT errors in info/set and accept uucp in doctor ([a236840](https://github.com/ElXreno/cscctl/commit/a23684016279f4279a00f020a19d4ecf54c64d79))
+
 ## [0.3.0](https://github.com/ElXreno/cscctl/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 
