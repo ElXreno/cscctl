@@ -1,15 +1,12 @@
 # cscctl
 
-Change the region code (**CSC**) on Samsung Galaxy phones from Linux, Windows, or your browser - no SamFW, no root, and no data wipe.
+Change the region code (**CSC**) on Samsung Galaxy phones - no SamFW, no root, and no data wipe.
 
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)
 ![platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20Web-444)
 
-> [!TIP]
-> **No-install web UI:** [elxreno.github.io/cscctl](https://elxreno.github.io/cscctl/) runs 100% locally in Chrome, Edge, or Brave over WebUSB and Web Serial.
-
-Samsung phones carry a **CSC** (Consumer Software Customization) code that selects region features, network/IMS profiles, and which OTA track the device follows. Region-locked features such as native call recording sit behind it. `cscctl` flips the *active* CSC in place over the phone's USB modem interface - the same thing Windows tools like SamFW do, but open-source, scriptable, and native to Linux.
+Samsung phones carry a **CSC** (Consumer Software Customization) code that selects region features, network/IMS profiles, and which OTA track the device follows. Region-locked features such as native call recording sit behind it. `cscctl` flips the *active* CSC in place over the phone's USB modem interface - open-source, scriptable, and available either in the browser at **[elxreno.github.io/cscctl](https://elxreno.github.io/cscctl/)** (Chrome, Edge, or Brave; runs locally over WebUSB and Web Serial) or as a CLI for Linux and Windows.
 
 > [!WARNING]
 > Changing your CSC is unofficial and unsupported by Samsung. `cscctl` itself does not trip Knox or wipe data, but switching regions swaps your network/IMS profiles - always test calls and VoLTE afterwards, and be ready to revert. Use at your own risk.
@@ -47,6 +44,10 @@ All via the no-flash AT method; the change persisted after reboot.
 - [Nix](https://nixos.org) (recommended), or Go 1.26+ to build from source.
 
 ## Installation
+
+### Browser (no install)
+
+Open [elxreno.github.io/cscctl](https://elxreno.github.io/cscctl/) in Chrome, Edge, or Brave - everything runs locally via WebUSB and Web Serial.
 
 ### NixOS
 
