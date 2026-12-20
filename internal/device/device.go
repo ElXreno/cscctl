@@ -37,11 +37,12 @@ type Info struct {
 func ValidCSC(csc string) bool { return cscPattern.MatchString(csc) }
 
 func ParseInfo(resp at.Response) (Info, error) {
-	info := Info{Fields: map[string]string{}}
-	matches := fieldPattern.FindAllStringSubmatch(resp.Raw, -1)
-	if len(matches) == 0 {
-		return info, fmt.Errorf("no DEVCONINFO fields in response: %q", resp.Text())
+	if err, _ := classifyResponseError(resp); err != nil {
+		return Info{}, err
 	}
+	payload := devconPayload(resp)
+	info := Info{Fields: map[string]string{}}
+	matches := fieldPattern.FindAllStringSubmatch(payload, -1)
 	for _, m := range matches {
 		info.Fields[m[1]] = strings.TrimSpace(m[2])
 	}
@@ -54,7 +55,58 @@ func ParseInfo(resp at.Response) (Info, error) {
 	if info.OMCCode == "" {
 		info.OMCCode = omcFromVersion(info.Model, info.SWVer)
 	}
+	if info.Model == "" && info.CSC == "" && info.OMCCode == "" && info.Serial == "" && info.IMEI == "" && info.SWVer == "" {
+		return Info{}, fmt.Errorf("no DEVCONINFO fields in response: %q", responseText(resp))
+	}
 	return info, nil
+}
+
+func responseLines(resp at.Response) []string {
+	if len(resp.Lines) > 0 {
+		return resp.Lines
+	}
+	fields := strings.FieldsFunc(resp.Raw, func(r rune) bool { return r == '\r' || r == '\n' })
+	out := make([]string, 0, len(fields))
+	for _, f := range fields {
+		if f = strings.TrimSpace(f); f != "" {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func responseText(resp at.Response) string {
+	return strings.Join(responseLines(resp), " | ")
+}
+
+func devconPayload(resp at.Response) string {
+	var matched []string
+	for _, line := range responseLines(resp) {
+		if strings.HasPrefix(strings.ToUpper(line), "+DEVCONINFO:") {
+			matched = append(matched, line)
+		}
+	}
+	if len(matched) > 0 {
+		return strings.Join(matched, "\n")
+	}
+	return resp.Raw
+}
+
+func classifyResponseError(resp at.Response) (error, bool) {
+	var generic error
+	for _, line := range responseLines(resp) {
+		upper := strings.ToUpper(line)
+		isErr := upper == "ERROR" || strings.HasPrefix(upper, "+CME ERROR") || strings.HasPrefix(upper, "+CMS ERROR")
+		switch {
+		case strings.Contains(upper, "NOT_ALLOWED_SLO"):
+			return fmt.Errorf("phone screen is locked (%s): unlock your phone and try again", line), true
+		case strings.Contains(upper, "PROTECTED_NO_TOK"):
+			return fmt.Errorf("AT command blocked (%s): enable Developer options -> '3GPP AT commands' (requires reboot), or keep *#0*# open", line), true
+		case isErr && generic == nil:
+			generic = fmt.Errorf("modem rejected command: %s", line)
+		}
+	}
+	return generic, false
 }
 
 func omcFromVersion(model, ver string) string {
@@ -88,8 +140,15 @@ func NewChanger(client *at.Client) *Changer {
 }
 
 func (c *Changer) ReadInfo() (Info, error) {
-	resp, _ := c.client.Send("AT+DEVCONINFO")
-	return ParseInfo(resp)
+	resp, err := c.client.Send("AT+DEVCONINFO")
+	info, parseErr := ParseInfo(resp)
+	if parseErr == nil {
+		return info, nil
+	}
+	if err != nil && responseText(resp) == "" {
+		return Info{}, err
+	}
+	return Info{}, parseErr
 }
 
 func (c *Changer) Unlock() {
@@ -101,12 +160,27 @@ func (c *Changer) SetCSC(csc string) error {
 		return fmt.Errorf("invalid CSC %q (must be 3 uppercase letters)", csc)
 	}
 	c.Unlock()
+	var (
+		reason      error
+		hasSpecific bool
+	)
 	for _, cmd := range []string{"AT+PRECONFG=2," + csc, "AT+PRECONF=2," + csc} {
 		resp, err := c.client.Send(cmd)
 		if err == nil && resp.OK {
 			return nil
 		}
+		if rerr, specific := classifyResponseError(resp); rerr != nil {
+			if specific {
+				reason = rerr
+				hasSpecific = true
+			} else if !hasSpecific && reason == nil {
+				reason = rerr
+			}
+		}
 		time.Sleep(c.pause)
+	}
+	if reason != nil {
+		return fmt.Errorf("device did not accept CSC %s (tried PRECONFG and PRECONF): %w", csc, reason)
 	}
 	return fmt.Errorf("device did not accept CSC %s (tried PRECONFG and PRECONF)", csc)
 }

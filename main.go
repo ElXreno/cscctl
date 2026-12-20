@@ -230,10 +230,13 @@ func doctorCmd() *cobra.Command {
 				fmt.Printf("[--] %v\n", err)
 			}
 			if runtime.GOOS == "linux" {
-				if inGroup("dialout") {
+				switch {
+				case inGroup("dialout"):
 					fmt.Println("[ok] user is in the 'dialout' group")
-				} else {
-					fmt.Println("[--] user is not in 'dialout' (serial access needs it, or run with sudo)")
+				case inGroup("uucp"):
+					fmt.Println("[ok] user is in the 'uucp' group")
+				default:
+					fmt.Println("[--] user is not in 'dialout' or 'uucp' (serial access needs the modem port's group, or run with sudo)")
 				}
 			}
 			if _, err := exec.LookPath("adb"); err == nil {
@@ -260,7 +263,7 @@ func doctorCmd() *cobra.Command {
 				fmt.Println("[--] adb not found (optional, used by 'cscctl list', device checks, and --open-test-menu)")
 			}
 			fmt.Println()
-			fmt.Println("Setup: enable USB debugging and connect over USB in File transfer (MTP) mode.")
+			fmt.Println("Setup: unlock the phone, enable USB debugging, and connect over USB in File transfer (MTP) mode.")
 			fmt.Println("On One UI 9 (or if info returns empty DEVCONINFO / set is rejected), enable")
 			fmt.Println("Developer options -> '3GPP AT commands' (requires reboot). If still rejected,")
 			fmt.Println("dial *#0*# (or pass --open-test-menu with adb) and keep the test menu open.")

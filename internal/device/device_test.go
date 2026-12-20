@@ -2,6 +2,7 @@ package device
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/ElXreno/cscctl/internal/at"
@@ -29,6 +30,78 @@ func TestParseInfoRealDevice(t *testing.T) {
 		if c.got != c.want {
 			t.Errorf("%s = %q, want %q", c.name, c.got, c.want)
 		}
+	}
+}
+
+func TestParseInfoErrors(t *testing.T) {
+	cases := []struct {
+		name      string
+		raw       string
+		wantParts []string
+	}{
+		{
+			name:      "screen_locked_slo",
+			raw:       "AT+DEVCONINFO\r\n+CME Error:PACM(AP),NOT_ALLOWED_SLO\r\n",
+			wantParts: []string{"NOT_ALLOWED_SLO", "unlock your phone"},
+		},
+		{
+			name:      "screen_locked_slo_with_ok",
+			raw:       "+CME Error:PACM(AP),NOT_ALLOWED_SLO\r\nOK\r\n",
+			wantParts: []string{"NOT_ALLOWED_SLO", "unlock your phone"},
+		},
+		{
+			name:      "protected_no_tok",
+			raw:       "AT+DEVCONINFO\r\n+CME Error:PACM(AP),PROTECTED_NO_TOK\r\n",
+			wantParts: []string{"PROTECTED_NO_TOK", "3GPP AT commands"},
+		},
+		{
+			name:      "cme_generic",
+			raw:       "AT+DEVCONINFO\r\n+CME ERROR: 100\r\n",
+			wantParts: []string{"+CME ERROR: 100"},
+		},
+		{
+			name:      "plain_error",
+			raw:       "AT+DEVCONINFO\r\nERROR\r\n",
+			wantParts: []string{"ERROR"},
+		},
+		{
+			name:      "echo_only",
+			raw:       "+USB READY\r\nAT+DEVCONINFO\r\n",
+			wantParts: []string{"no DEVCONINFO fields"},
+		},
+		{
+			name:      "unrelated_parens",
+			raw:       "AT+DEVCONINFO\r\nFOO(BAR)\r\nOK\r\n",
+			wantParts: []string{"no DEVCONINFO fields"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := ParseInfo(at.Response{Raw: tc.raw})
+			if err == nil {
+				t.Fatalf("ParseInfo(%q) returned nil error, want error", tc.raw)
+			}
+			for _, part := range tc.wantParts {
+				if !strings.Contains(err.Error(), part) {
+					t.Errorf("error %q does not contain %q", err.Error(), part)
+				}
+			}
+		})
+	}
+}
+
+func TestClassifyResponseError(t *testing.T) {
+	if err, specific := classifyResponseError(at.Response{Raw: "AT+PRECONFG=2,XXV\r\n+PRECONFG:2,OK\r\nOK\r\n"}); err != nil || specific {
+		t.Fatalf("got (%v, %v), want (nil, false)", err, specific)
+	}
+	if err, specific := classifyResponseError(at.Response{Raw: "+CME Error:PACM(AP),NOT_ALLOWED_SLO\r\n"}); err == nil || !specific {
+		t.Fatalf("got (%v, %v), want (non-nil, true)", err, specific)
+	}
+	if err, specific := classifyResponseError(at.Response{Raw: "+CME Error:PACM(AP),PROTECTED_NO_TOK\r\n"}); err == nil || !specific {
+		t.Fatalf("got (%v, %v), want (non-nil, true)", err, specific)
+	}
+	if err, specific := classifyResponseError(at.Response{Raw: "ERROR\r\n"}); err == nil || specific {
+		t.Fatalf("got (%v, %v), want (non-nil, false)", err, specific)
 	}
 }
 

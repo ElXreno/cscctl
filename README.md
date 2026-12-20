@@ -26,17 +26,19 @@ Samsung phones carry a **CSC** (Consumer Software Customization) code that selec
 
 | Device | Model | Change |
 | --- | --- | --- |
+| Galaxy S26 Ultra | SM-S948B | `AFG` -> `XXV` |
 | Galaxy S25 Ultra | SM-S938B | `EUX` -> `XXV` |
 | Galaxy S24 Ultra | SM-S928B | `KSA` -> `INS` |
 | Galaxy S23 | SM-S911B | `EUX` -> `XXV` |
 | Galaxy A54 5G | SM-A546E | `FWD` -> `EGY` |
+| Galaxy A17 | SM-A175F | `CAU` -> `XXV` |
 | Galaxy S21+ 5G | SM-G996B | `XEF` -> `XXV` |
 
-All via the no-flash AT method; the change persisted after reboot. On One UI 9, Developer options -> **3GPP AT commands** (requires a reboot) was needed (and `*#0*#` was also kept open on the S24 Ultra).
+All via the no-flash AT method; the change persisted after reboot.
 
 ## Requirements
 
-- Linux, with your user in the `dialout` group for serial access (or run as root).
+- Linux, with your user in the `dialout` group (`uucp` on Arch) for serial access (or run as root), or Windows.
 - A Samsung Galaxy phone connected over USB with **USB debugging** enabled.
 - [`adb`](https://developer.android.com/tools/adb) - optional; enables `cscctl list`, on-device checks in `cscctl doctor`, and `--open-test-menu`.
 - [Nix](https://nixos.org) (recommended), or Go 1.26+ to build from source.
@@ -93,9 +95,9 @@ cd cscctl
 go build -o cscctl .
 ```
 
-### Windows (untested)
+### Windows
 
-Releases also carry a `windows_amd64` build. It compiles from the same code but has not been run on a real Windows host, so pass the modem port yourself (`cscctl.exe info --port COM3`) and please report how it goes.
+Releases carry a `windows_amd64` build. Run `cscctl.exe` from PowerShell or Command Prompt (as administrator if port access is denied); port autodetection works, or pass the COM port explicitly (`cscctl.exe info --port COM5`).
 
 ## Quick start
 
@@ -156,9 +158,9 @@ Flags:
 
 ## On-phone setup
 
-1. Enable **USB debugging** (Developer options), connect over USB in **File transfer (MTP)** mode, and authorize the host.
-2. On One UI 9 (or if `cscctl info` returns empty `DEVCONINFO` / echo only, or `set` is rejected), enable **3GPP AT commands** in Developer options and reboot the phone.
-3. If commands are still rejected, dial **`*#0*#`** and keep the test menu open while running `cscctl` (or pass `--open-test-menu` with `adb` connected and the screen unlocked).
+1. Keep the phone unlocked, disable **Auto Blocker** if enabled, enable **USB debugging** (Developer options), and connect over USB in **File transfer (MTP)** mode.
+2. On One UI 8.5 / 9 (or if `cscctl info` returns empty `DEVCONINFO` / echo only, or `set` is rejected), enable **3GPP AT commands** in Developer options and reboot the phone.
+3. If commands are still rejected, dial **`*#0*#`** and keep the test menu open while running `cscctl` (or pass `--open-test-menu` with `adb` connected).
 
 ## How it works
 
@@ -181,7 +183,7 @@ AT+CFUN=1,1            (reboot)
 
 ## Troubleshooting
 
-- **`no Samsung serial port found`** - set USB to File transfer (MTP), replug, and confirm you are in the `dialout` group (`cscctl doctor`). Pass `--port /dev/ttyACM0` to override autodetect.
+- **`no Samsung serial port found`** - set USB to File transfer (MTP), replug, and confirm you are in the serial port group (`dialout`, or `uucp` on Arch; `cscctl doctor` checks this). Pass `--port /dev/ttyACM0` to override autodetect.
 - **`no DEVCONINFO fields in response` (or only `+USB READY | AT+DEVCONINFO`)** - enable Developer options -> **3GPP AT commands**, reboot the phone, and retry. If it still happens, dial `*#0*#` (or pass `--open-test-menu`) and keep the test menu open; `cscctl doctor` reports both `3GPP AT commands` and Auto Blocker status when `adb` is connected.
 - **`+CME Error:PACM(AP),NOT_ALLOWED_SLO`** - the phone answers this while its screen is locked. Unlock it, keep the screen on (Developer options > Stay awake), and retry.
 - **CSC reverts after reboot** - your firmware blocked the in-place change; flash the target region's `HOME_CSC` with [Thor](https://github.com/Samsung-Loki/Thor) or odin4 instead (still no wipe).
