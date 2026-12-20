@@ -14,7 +14,7 @@
     "@yume-chan/adb-daemon-webusb": "^2.3.2"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.0.0",
     "@types/w3c-web-serial": "^1.0.9",
     "@types/w3c-web-usb": "^1.0.14",
     "typescript": "^7.1.2",
