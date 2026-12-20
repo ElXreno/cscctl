@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"go.bug.st/serial"
+
+	"github.com/ElXreno/cscctl/protocol"
 )
 
 type Logger func(format string, args ...any)
@@ -34,7 +36,7 @@ func Open(name string, timeout time.Duration, log Logger) (*Client, error) {
 		log = func(string, ...any) {}
 	}
 	mode := &serial.Mode{
-		BaudRate: 115200,
+		BaudRate: protocol.Default.BaudRate,
 		DataBits: 8,
 		Parity:   serial.NoParity,
 		StopBits: serial.OneStopBit,

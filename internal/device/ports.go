@@ -5,9 +5,11 @@ import (
 	"strings"
 
 	"go.bug.st/serial/enumerator"
+
+	"github.com/ElXreno/cscctl/protocol"
 )
 
-const SamsungVID = "04E8"
+var SamsungVID = protocol.Default.SamsungVID
 
 type Port struct {
 	Name      string

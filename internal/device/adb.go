@@ -11,28 +11,23 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/ElXreno/cscctl/protocol"
 )
 
 var (
-	cscListPaths = []string{
-		"/prism/etc/sales_code_list.dat",
-		"/product/omc/sales_code_list.dat",
-		"/optics/configs/carriers/sales_code_list.dat",
-		"/system/omc/sales_code_list.dat",
-	}
-	boundsPattern = regexp.MustCompile(`\[(\d+),(\d+)\]\[(\d+),(\d+)\]`)
-)
-
-const (
-	dialerPackage    = "com.samsung.android.dialer"
-	dialerPoundID    = "com.samsung.android.dialer:id/pound"
-	testMenuPackage  = "com.sec.android.app.hwmoduletest"
-	uiDumpRemotePath = "/data/local/tmp/cscctl_ui.xml"
+	cscListPaths     = protocol.Default.CSCListPaths
+	dialerPackage    = protocol.Default.DialerPackage
+	dialerPoundID    = protocol.Default.DialerPoundID
+	testMenuPackage  = protocol.Default.TestMenuPackage
+	uiDumpRemotePath = protocol.Default.UIDumpRemotePath
+	boundsPattern    = regexp.MustCompile(`\[(\d+),(\d+)\]\[(\d+),(\d+)\]`)
 )
 
 type ADBStatus struct {
-	BlockATCmd  string
-	AutoBlocker string
+	BlockATCmd      string
+	AutoBlocker     string
+	BCServiceFrozen bool
 }
 
 func AvailableCSCs(ctx context.Context) ([]string, error) {
@@ -60,7 +55,7 @@ func ReadADBStatus(ctx context.Context) (ADBStatus, error) {
 	if _, err := exec.LookPath("adb"); err != nil {
 		return ADBStatus{}, fmt.Errorf("adb not found in PATH")
 	}
-	out, err := runADB(ctx, "shell", "getprop persist.radio.block_atcmd.status; echo ---; settings get secure rampart_auto_enabled_switch_enabled 2>/dev/null")
+	out, err := runADB(ctx, "shell", "getprop persist.radio.block_atcmd.status; echo ---; settings get secure rampart_auto_enabled_switch_enabled 2>/dev/null; echo ---; dumpsys activity processes com.sec.bcservice 2>/dev/null | grep -o 'isFrozen=[a-z]*' | head -n 1")
 	if err != nil {
 		return ADBStatus{}, err
 	}
@@ -130,15 +125,18 @@ func runADB(ctx context.Context, args ...string) (string, error) {
 }
 
 func parseADBStatus(raw string) ADBStatus {
-	parts := strings.SplitN(raw, "---", 2)
+	parts := strings.SplitN(raw, "---", 3)
 	st := ADBStatus{
 		BlockATCmd: strings.TrimSpace(parts[0]),
 	}
-	if len(parts) == 2 {
+	if len(parts) >= 2 {
 		v := strings.TrimSpace(parts[1])
 		if v != "" && v != "null" {
 			st.AutoBlocker = v
 		}
+	}
+	if len(parts) >= 3 {
+		st.BCServiceFrozen = strings.Contains(parts[2], "isFrozen=true")
 	}
 	return st
 }

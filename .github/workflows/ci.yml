@@ -34,6 +34,31 @@ jobs:
       - name: go build
         run: go build ./...
 
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: install
+        run: npm ci
+
+      - name: test
+        run: npm test
+
+      - name: build
+        env:
+          VITE_BASE: /cscctl/
+        run: npm run build
+
   nix-build:
     runs-on: ubuntu-latest
     permissions:

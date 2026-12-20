@@ -6,3 +6,5 @@
 *.out
 .direnv/
 /vendor/
+web/node_modules/
+web/dist/

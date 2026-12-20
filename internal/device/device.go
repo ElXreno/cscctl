@@ -7,17 +7,10 @@ import (
 	"time"
 
 	"github.com/ElXreno/cscctl/internal/at"
+	"github.com/ElXreno/cscctl/protocol"
 )
 
-var UnlockSequence = []string{
-	"AT+KSTRINGB=0,3",
-	"AT+DUMPCTRL=1,0",
-	"AT+DEBUGLVC=0,5",
-	"AT+SWATD=0",
-	"AT+ACTIVATE=0,0,0",
-	"AT+SWATD=1",
-	"AT+DEBUGLVC=0,5",
-}
+var UnlockSequence = protocol.Default.UnlockSequence
 
 var (
 	fieldPattern = regexp.MustCompile(`([A-Z0-9_]+)\(([^)]*)\)`)
@@ -136,7 +129,7 @@ type Changer struct {
 }
 
 func NewChanger(client *at.Client) *Changer {
-	return &Changer{client: client, pause: 300 * time.Millisecond}
+	return &Changer{client: client, pause: time.Duration(protocol.Default.CommandPauseMs) * time.Millisecond}
 }
 
 func (c *Changer) ReadInfo() (Info, error) {

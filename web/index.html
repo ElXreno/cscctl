@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>cscctl</title>
+    <meta
+      name="description"
+      content="Change the active CSC region on Samsung Galaxy phones directly from your browser."
+    />
+  </head>
+  <body>
+    <div class="layout">
+      <header class="header">
+        <div class="header-row">
+          <h1 class="mono">cscctl</h1>
+          <nav class="header-links">
+            <a href="https://github.com/ElXreno/cscctl" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://github.com/ElXreno/cscctl#troubleshooting" target="_blank" rel="noopener noreferrer">Help</a>
+          </nav>
+        </div>
+        <p class="lead">
+          Change the active CSC on Samsung Galaxy phones over USB. Runs locally in your browser - no install, no root,
+          no wipe.
+        </p>
+      </header>
+
+      <div class="notices">
+        <div id="browser-warning" class="notice notice-err hidden" role="alert"></div>
+
+        <p class="notice notice-warn">
+          Back up your phone first. Data was kept on all tested devices, but firmware varies and region changes swap
+          VoLTE/IMS profiles.
+        </p>
+      </div>
+
+      <aside id="setup-guide" class="setup-panel is-open">
+        <button id="btn-setup-toggle" class="setup-toggle" type="button" aria-expanded="true" aria-controls="setup-body">
+          <span>Phone setup</span>
+          <span class="setup-arrow" aria-hidden="true"></span>
+        </button>
+        <div id="setup-body" class="setup-body">
+          <div class="setup-body-inner">
+            <ol class="steps-list">
+              <li>Keep the screen unlocked.</li>
+              <li>Turn off <strong>Auto Blocker</strong> (Settings &gt; Security and privacy &gt; Auto Blocker).</li>
+              <li>Enable <strong>USB debugging</strong> and connect USB in <strong>File transfer (MTP)</strong> mode.</li>
+              <li>On One UI 8.5 / 9, enable <strong>3GPP AT commands</strong> in Developer options and reboot.</li>
+            </ol>
+          </div>
+        </div>
+      </aside>
+
+      <main class="workspace">
+
+      <section class="section" id="step-connect">
+        <div class="section-label">1. Connect</div>
+
+        <div class="conn-row">
+          <div class="conn-info">
+            <div class="conn-title">
+              <span>ADB</span>
+              <span class="tag">optional</span>
+            </div>
+            <div class="conn-status">
+              <span id="adb-dot" class="dot dot-idle"></span>
+              <span id="adb-status-text">Not connected - lists bundled CSCs and checks phone settings</span>
+            </div>
+          </div>
+          <div class="conn-actions">
+            <button id="btn-adb-connect" class="btn btn-secondary" type="button">Connect</button>
+            <button id="btn-adb-testmenu" class="btn btn-ghost hidden" type="button">Open *#0*#</button>
+            <button id="btn-adb-refresh" class="btn btn-ghost hidden" type="button">Refresh</button>
+            <button id="btn-adb-disconnect" class="btn btn-ghost hidden" type="button">Disconnect</button>
+          </div>
+        </div>
+        <div class="sub-action" id="adb-fallback-row">
+          <button id="btn-adb-all" class="link-btn" type="button">Device not listed? Show all USB devices</button>
+        </div>
+        <div id="adb-diagnostics" class="meta-strip hidden">
+          <span class="meta-item" id="diag-atcmd"><span class="dot"></span><span></span></span>
+          <span class="meta-item" id="diag-autoblocker"><span class="dot"></span><span></span></span>
+          <span class="meta-item" id="diag-csccount"><span class="dot"></span><span></span></span>
+          <span class="meta-item hidden" id="diag-bcservice"><span class="dot"></span><span></span></span>
+        </div>
+        <div id="adb-message" class="msg hidden"></div>
+
+        <hr class="divider" />
+
+        <div class="conn-row">
+          <div class="conn-info">
+            <div class="conn-title">
+              <span>Modem</span>
+              <span class="tag">required</span>
+            </div>
+            <div class="conn-status">
+              <span id="modem-dot" class="dot dot-idle"></span>
+              <span id="modem-status-text">Not connected - Samsung USB serial port (VID 04E8)</span>
+            </div>
+          </div>
+          <div class="conn-actions">
+            <button id="btn-modem-connect" class="btn btn-primary" type="button">Connect</button>
+            <button id="btn-modem-reread" class="btn btn-ghost hidden" type="button">Re-read</button>
+            <button id="btn-modem-disconnect" class="btn btn-ghost hidden" type="button">Disconnect</button>
+          </div>
+        </div>
+        <div class="sub-action" id="modem-fallback-row">
+          <button id="btn-modem-all" class="link-btn" type="button">Port not listed? Show all serial ports</button>
+        </div>
+        <div id="modem-message" class="msg hidden"></div>
+
+        <dl id="device-info" class="kv-grid hidden">
+          <div>
+            <dt>Model</dt>
+            <dd class="mono" id="info-model">-</dd>
+          </div>
+          <div>
+            <dt>Active CSC</dt>
+            <dd id="info-csc">-</dd>
+          </div>
+          <div>
+            <dt>OMC</dt>
+            <dd class="mono" id="info-omc">-</dd>
+          </div>
+          <div>
+            <dt>Serial / IMEI</dt>
+            <dd class="secret-dd">
+              <span class="mono" id="info-ids">-</span>
+              <button id="btn-toggle-ids" class="link-btn" type="button">Show</button>
+            </dd>
+          </div>
+          <div class="kv-full">
+            <dt>Firmware</dt>
+            <dd class="mono muted" id="info-sw">-</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="section section-disabled" id="step-change">
+        <div class="section-label">2. Change CSC</div>
+
+        <div class="field-group">
+          <label class="label" for="csc-select" id="csc-picker-label">Target CSC</label>
+          <div class="csc-controls">
+            <select id="csc-select" class="select hidden" disabled></select>
+            <input
+              id="csc-input"
+              class="input mono"
+              type="text"
+              maxlength="3"
+              placeholder="XXV"
+              autocomplete="off"
+              spellcheck="false"
+              disabled
+            />
+            <span id="csc-hint" class="hint"></span>
+          </div>
+          <div id="recommended-wrap" class="quick-row hidden">
+            <span class="quick-label">Call recording:</span>
+            <div id="recommended-chips" class="quick-links"></div>
+          </div>
+        </div>
+
+        <div class="control-bar">
+          <label class="check">
+            <input id="chk-reboot" type="checkbox" checked disabled />
+            <span>Reboot after change</span>
+          </label>
+          <button id="btn-preview" class="link-btn" type="button" disabled>Show AT commands</button>
+        </div>
+
+        <pre id="plan-preview" class="code-box hidden"></pre>
+
+        <div class="submit-row">
+          <button id="btn-apply" class="btn btn-primary" type="button" disabled>Change CSC</button>
+          <span id="apply-progress" class="progress hidden"></span>
+        </div>
+
+        <div id="change-message" class="msg hidden"></div>
+      </section>
+
+      <details id="log-card" class="disclosure log-disclosure">
+        <summary>
+          <span>AT log <span id="log-count" class="muted">(0)</span></span>
+        </summary>
+        <div class="log-actions">
+          <button id="btn-copy-log" class="link-btn" type="button">Copy redacted log</button>
+          <button id="btn-clear-log" class="link-btn" type="button">Clear</button>
+        </div>
+        <pre id="log-output" class="log-output"></pre>
+      </details>
+      </main>
+    </div>
+
+    <dialog id="confirm-dialog" class="modal">
+      <div class="modal-inner">
+        <h3>Confirm CSC change</h3>
+        <p id="confirm-summary"></p>
+        <p id="confirm-extra" class="notice notice-warn hidden"></p>
+        <p class="modal-note">Keep the phone unlocked and connected until the operation finishes.</p>
+        <div class="modal-actions">
+          <button id="btn-confirm-cancel" class="btn btn-ghost" type="button">Cancel</button>
+          <button id="btn-confirm-ok" class="btn btn-primary" type="button">Change CSC</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

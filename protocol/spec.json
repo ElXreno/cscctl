@@ -1,0 +1,25 @@
+{
+  "samsungVID": "04E8",
+  "baudRate": 115200,
+  "commandPauseMs": 300,
+  "commandTimeoutMs": 6000,
+  "unlockSequence": [
+    "AT+KSTRINGB=0,3",
+    "AT+DUMPCTRL=1,0",
+    "AT+DEBUGLVC=0,5",
+    "AT+SWATD=0",
+    "AT+ACTIVATE=0,0,0",
+    "AT+SWATD=1",
+    "AT+DEBUGLVC=0,5"
+  ],
+  "cscListPaths": [
+    "/prism/etc/sales_code_list.dat",
+    "/product/omc/sales_code_list.dat",
+    "/optics/configs/carriers/sales_code_list.dat",
+    "/system/omc/sales_code_list.dat"
+  ],
+  "dialerPackage": "com.samsung.android.dialer",
+  "dialerPoundID": "com.samsung.android.dialer:id/pound",
+  "testMenuPackage": "com.sec.android.app.hwmoduletest",
+  "uiDumpRemotePath": "/data/local/tmp/cscctl_ui.xml"
+}

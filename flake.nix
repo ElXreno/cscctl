@@ -36,6 +36,7 @@
           default = pkgs.mkShell {
             packages = [
               pkgs.go
+              pkgs.nodejs
             ];
           };
         });

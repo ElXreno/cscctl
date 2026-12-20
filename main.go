@@ -256,6 +256,9 @@ func doctorCmd() *cobra.Command {
 					case "1":
 						fmt.Println("[--] Auto Blocker is on (blocks *#0*# and may restrict USB AT access)")
 					}
+					if st.BCServiceFrozen {
+						fmt.Println("[--] com.sec.bcservice is frozen (AT+DEVCONINFO may time out; unplug and replug USB cable)")
+					}
 				} else {
 					fmt.Printf("[--] adb device checks skipped (%v)\n", err)
 				}

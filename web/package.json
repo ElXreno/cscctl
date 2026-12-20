@@ -1,0 +1,23 @@
+{
+  "name": "cscctl-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test src/protocol.test.ts"
+  },
+  "dependencies": {
+    "@yume-chan/adb": "^2.6.4",
+    "@yume-chan/adb-credential-web": "^2.1.0",
+    "@yume-chan/adb-daemon-webusb": "^2.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/w3c-web-serial": "^1.0.9",
+    "@types/w3c-web-usb": "^1.0.14",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

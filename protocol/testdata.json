@@ -1,0 +1,173 @@
+{
+  "terminated": [
+    {
+      "name": "ok",
+      "raw": "AT+PRECONFG=2,INS\r\n+PRECONFG:2,OK\r\n\r\nOK\r\n",
+      "done": true,
+      "ok": true
+    },
+    {
+      "name": "error",
+      "raw": "AT+KSTRINGB=0,3\r\nERROR\r\n",
+      "done": true,
+      "ok": false
+    },
+    {
+      "name": "cme_upper",
+      "raw": "+CME ERROR: 100\r\n",
+      "done": true,
+      "ok": false
+    },
+    {
+      "name": "cme_mixed_pacm_tok",
+      "raw": "AT+DEBUGLVC=0,5\r\n+CME Error:PACM(AP),PROTECTED_NO_TOK\r\n",
+      "done": true,
+      "ok": false
+    },
+    {
+      "name": "cme_mixed_pacm_slo",
+      "raw": "AT+DEVCONINFO\r\n+CME Error:PACM(AP),NOT_ALLOWED_SLO\r\n",
+      "done": true,
+      "ok": false
+    },
+    {
+      "name": "cms_mixed",
+      "raw": "+CMS Error: 500\r\n",
+      "done": true,
+      "ok": false
+    },
+    {
+      "name": "mode_switch_no_ok",
+      "raw": "AT+SWATD=0\r\n[DR]: CHANGE TO DDEXE\r\n",
+      "done": false,
+      "ok": false
+    },
+    {
+      "name": "echo_only",
+      "raw": "+USB READY\r\nAT+DEVCONINFO\r\n",
+      "done": false,
+      "ok": false
+    }
+  ],
+  "parseInfoValid": [
+    {
+      "name": "s25_ultra",
+      "raw": "AT+DEVCONINFO\r\n+DEVCONINFO: MN(SM-S938B);BASE(UNKNOWN);VER(S938BXXU0AAAA/S938BOXM0AAAA/S938BXXU0AAAA/S938BXXU0AAAA);HIDVER(S938BXXU0AAAA/S938BOXM0AAAA/S938BXXU0AAAA/S938BXXU0AAAA);MNC(00,);MCC(000,);PRD(EUX);AID();CC(NL);OMCCODE();SN(R0000000000);IMEI(000000000000000);UN(00000000000000000000);PN(,);CON(AT,MTP);LOCK(NONE);LIMIT(FALSE);SDP(RUNTIME);HVID(Data:196609)\r\n\r\nOK\r\n",
+      "model": "SM-S938B",
+      "csc": "EUX",
+      "omc": "OXM",
+      "serial": "R0000000000",
+      "imei": "000000000000000",
+      "swVer": "S938BXXU0AAAA/S938BOXM0AAAA/S938BXXU0AAAA/S938BXXU0AAAA"
+    }
+  ],
+  "parseInfoErrors": [
+    {
+      "name": "screen_locked_slo",
+      "raw": "AT+DEVCONINFO\r\n+CME Error:PACM(AP),NOT_ALLOWED_SLO\r\n",
+      "wantParts": ["NOT_ALLOWED_SLO", "unlock your phone"]
+    },
+    {
+      "name": "screen_locked_slo_with_ok",
+      "raw": "+CME Error:PACM(AP),NOT_ALLOWED_SLO\r\nOK\r\n",
+      "wantParts": ["NOT_ALLOWED_SLO", "unlock your phone"]
+    },
+    {
+      "name": "protected_no_tok",
+      "raw": "AT+DEVCONINFO\r\n+CME Error:PACM(AP),PROTECTED_NO_TOK\r\n",
+      "wantParts": ["PROTECTED_NO_TOK", "3GPP AT commands"]
+    },
+    {
+      "name": "cme_generic",
+      "raw": "AT+DEVCONINFO\r\n+CME ERROR: 100\r\n",
+      "wantParts": ["+CME ERROR: 100"]
+    },
+    {
+      "name": "plain_error",
+      "raw": "AT+DEVCONINFO\r\nERROR\r\n",
+      "wantParts": ["ERROR"]
+    },
+    {
+      "name": "echo_only",
+      "raw": "+USB READY\r\nAT+DEVCONINFO\r\n",
+      "wantParts": ["no DEVCONINFO fields"]
+    },
+    {
+      "name": "unrelated_parens",
+      "raw": "AT+DEVCONINFO\r\nFOO(BAR)\r\nOK\r\n",
+      "wantParts": ["no DEVCONINFO fields"]
+    }
+  ],
+  "classifyResponseError": [
+    {
+      "name": "ok",
+      "raw": "AT+PRECONFG=2,XXV\r\n+PRECONFG:2,OK\r\nOK\r\n",
+      "hasError": false,
+      "specific": false
+    },
+    {
+      "name": "slo",
+      "raw": "+CME Error:PACM(AP),NOT_ALLOWED_SLO\r\n",
+      "hasError": true,
+      "specific": true
+    },
+    {
+      "name": "protected_no_tok",
+      "raw": "+CME Error:PACM(AP),PROTECTED_NO_TOK\r\n",
+      "hasError": true,
+      "specific": true
+    },
+    {
+      "name": "generic_error",
+      "raw": "ERROR\r\n",
+      "hasError": true,
+      "specific": false
+    }
+  ],
+  "parseCSCList": [
+    {
+      "name": "mixed_and_dedup",
+      "raw": "single/ACR\nsingle/EUX\nsingle/XXV\nsingle/CAU\nsingle/EUX\njunk\nsingle/TOOLONG\nmulti/INS\n",
+      "want": ["ACR", "EUX", "XXV", "CAU", "INS"]
+    }
+  ],
+  "parseADBStatus": [
+    {
+      "name": "enabled_and_off",
+      "raw": "0\n---\n0\n---\nisFrozen=false\n",
+      "blockATCmd": "0",
+      "autoBlocker": "0",
+      "bcServiceFrozen": false
+    },
+    {
+      "name": "disabled_and_null_and_frozen",
+      "raw": "1\n---\nnull\n---\nisFrozen=true\n",
+      "blockATCmd": "1",
+      "autoBlocker": "",
+      "bcServiceFrozen": true
+    },
+    {
+      "name": "legacy_two_part",
+      "raw": "0\n---\n0\n",
+      "blockATCmd": "0",
+      "autoBlocker": "0",
+      "bcServiceFrozen": false
+    }
+  ],
+  "parsePoundCenter": [
+    {
+      "name": "found",
+      "xml": "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n<hierarchy rotation=\"0\">\n  <node index=\"0\" resource-id=\"com.samsung.android.dialer:id/star\" bounds=\"[108,2120][516,2416]\" />\n  <node index=\"2\" resource-id=\"com.samsung.android.dialer:id/pound\" bounds=\"[924,2120][1332,2416]\" />\n</hierarchy>",
+      "ok": true,
+      "x": 1128,
+      "y": 2268
+    },
+    {
+      "name": "missing",
+      "xml": "<hierarchy></hierarchy>",
+      "ok": false,
+      "x": 0,
+      "y": 0
+    }
+  ]
+}
