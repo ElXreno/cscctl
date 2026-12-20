@@ -1,10 +1,13 @@
 # cscctl
 
-Change the region code (**CSC**) on Samsung Galaxy phones from Linux - no Windows, no SamFW, no root, and no data wipe.
+Change the region code (**CSC**) on Samsung Galaxy phones from Linux, Windows, or your browser - no SamFW, no root, and no data wipe.
 
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![go](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)
-![platform](https://img.shields.io/badge/platform-Linux-444)
+![platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20Web-444)
+
+> [!TIP]
+> **No-install web UI:** [elxreno.github.io/cscctl](https://elxreno.github.io/cscctl/) runs 100% locally in Chrome, Edge, or Brave over WebUSB and Web Serial.
 
 Samsung phones carry a **CSC** (Consumer Software Customization) code that selects region features, network/IMS profiles, and which OTA track the device follows. Region-locked features such as native call recording sit behind it. `cscctl` flips the *active* CSC in place over the phone's USB modem interface - the same thing Windows tools like SamFW do, but open-source, scriptable, and native to Linux.
 
@@ -20,7 +23,7 @@ Samsung phones carry a **CSC** (Consumer Software Customization) code that selec
 - **`info`** shows model, active CSC, OMC group and IMEI; **`list`** shows the CSCs your firmware actually bundles.
 - **`--dry-run`** prints the exact AT sequence without sending anything.
 - **Safe by default** - confirmation prompt before any change, full `--verbose` command log.
-- Single static binary, packaged as a **Nix flake**.
+- **Browser UI** ([elxreno.github.io/cscctl](https://elxreno.github.io/cscctl/)) plus a single static CLI binary, packaged as a **Nix flake**.
 
 ## Tested on
 
