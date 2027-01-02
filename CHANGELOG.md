@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/ElXreno/cscctl/compare/v0.4.0...v0.4.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update module golang.org/x/sys to v0.51.0 ([#29](https://github.com/ElXreno/cscctl/issues/29)) ([87c3a4d](https://github.com/ElXreno/cscctl/commit/87c3a4d4416be2aa3851107958d575c112aa5291))
+* detect Windows modems, Auto Blocker key, and Linux ACL access ([8767609](https://github.com/ElXreno/cscctl/commit/87676099f9c17c48ea3993240a799b85fc68ed69))
+
 ## [0.4.0](https://github.com/ElXreno/cscctl/compare/v0.3.0...v0.4.0) (2026-12-20)
 
 
