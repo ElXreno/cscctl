@@ -27,6 +27,7 @@ Samsung phones carry a **CSC** (Consumer Software Customization) code that selec
 | Device | Model | Change |
 | --- | --- | --- |
 | Galaxy S26 Ultra | SM-S948B | `AFG` -> `XXV` |
+| Galaxy S26 | SM-S942B | `ZTA` -> `ZTO` |
 | Galaxy S25 Ultra | SM-S938B | `EUX` -> `XXV` |
 | Galaxy S24 Ultra | SM-S928B | `KSA` -> `INS` |
 | Galaxy S23 | SM-S911B | `EUX` -> `XXV` |

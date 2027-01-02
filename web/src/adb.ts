@@ -132,7 +132,7 @@ export class AdbClient {
 
   async readStatus(): Promise<ADBStatus> {
     const out = await this.shell(
-      "getprop persist.radio.block_atcmd.status; echo ---; settings get secure rampart_auto_enabled_switch_enabled 2>/dev/null; echo ---; dumpsys activity processes com.sec.bcservice 2>/dev/null | grep -o 'isFrozen=[a-z]*' | head -n 1",
+      `getprop persist.radio.block_atcmd.status; echo ---; v=$(settings get secure rampart_main_switch_enabled 2>/dev/null); if [ -z "$v" ] || [ "$v" = null ]; then v=$(settings get secure rampart_enabled 2>/dev/null); fi; printf '%s\\n' "$v"; echo ---; dumpsys activity processes com.sec.bcservice 2>/dev/null | grep -o 'isFrozen=[a-z]*' | head -n 1`,
     );
     return parseADBStatus(out);
   }

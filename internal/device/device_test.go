@@ -163,3 +163,49 @@ func TestParsePoundCenter(t *testing.T) {
 		})
 	}
 }
+
+func TestParseUSBVIDPID(t *testing.T) {
+	cases := []struct {
+		id      string
+		vid     string
+		pid     string
+		wantOK  bool
+	}{
+		{`USB\VID_04E8&PID_6860&MI_01\7&12345&0&0001`, "04E8", "6860", true},
+		{`USB\VID_04e8&PID_6860&Modem\6&abc&0&0000`, "04E8", "6860", true},
+		{`USB\VID_04e8&PID_6860\R5CT1234`, "04E8", "6860", true},
+		{`SSUDMDM\0000`, "", "", false},
+		{"", "", "", false},
+	}
+	for _, tc := range cases {
+		vid, pid, ok := parseUSBVIDPID(tc.id)
+		if ok != tc.wantOK || vid != tc.vid || pid != tc.pid {
+			t.Errorf("parseUSBVIDPID(%q) = (%q, %q, %v), want (%q, %q, %v)", tc.id, vid, pid, ok, tc.vid, tc.pid, tc.wantOK)
+		}
+	}
+}
+
+func TestMergePorts(t *testing.T) {
+	base := []Port{
+		{Name: "COM3", Product: "Communications Port"},
+		{Name: "COM5", VID: "04E8", PID: "6860", Product: "Samsung", IsSamsung: true},
+	}
+	extra := []Port{
+		{Name: "com3", VID: "04E8", PID: "6860", Product: "Samsung Mobile USB Modem", IsSamsung: true},
+		{Name: "COM5", VID: "04E8", PID: "6860", Product: "Duplicate", IsSamsung: true},
+		{Name: "COM8", VID: "04E8", PID: "6860", Product: "Samsung Mobile USB Modem", IsSamsung: true},
+	}
+	got := mergePorts(base, extra)
+	if len(got) != 3 {
+		t.Fatalf("got %d ports (%+v), want 3", len(got), got)
+	}
+	if !got[0].IsSamsung || got[0].VID != "04E8" || got[0].Product != "Communications Port" {
+		t.Errorf("enriched COM3 = %+v", got[0])
+	}
+	if got[1].Product != "Samsung" {
+		t.Errorf("existing COM5 overwritten: %+v", got[1])
+	}
+	if got[2].Name != "COM8" || !got[2].IsSamsung {
+		t.Errorf("appended COM8 = %+v", got[2])
+	}
+}

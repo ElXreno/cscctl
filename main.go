@@ -224,19 +224,28 @@ func doctorCmd() *cobra.Command {
 		Short: "Run preflight checks and print the on-phone setup steps",
 		Args:  cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
-			if port, err := device.DetectSamsungPort(); err == nil {
+			port, portErr := device.DetectSamsungPort()
+			if portErr == nil {
 				fmt.Printf("[ok] Samsung serial port: %s\n", port)
 			} else {
-				fmt.Printf("[--] %v\n", err)
+				fmt.Printf("[--] %v\n", portErr)
 			}
 			if runtime.GOOS == "linux" {
-				switch {
-				case inGroup("dialout"):
-					fmt.Println("[ok] user is in the 'dialout' group")
-				case inGroup("uucp"):
-					fmt.Println("[ok] user is in the 'uucp' group")
-				default:
-					fmt.Println("[--] user is not in 'dialout' or 'uucp' (serial access needs the modem port's group, or run with sudo)")
+				if portErr == nil {
+					if accessErr := device.PortAccessible(port); accessErr == nil {
+						fmt.Printf("[ok] serial port %s is accessible\n", port)
+					} else {
+						fmt.Printf("[--] cannot access %s (%v); add your user to 'dialout' or 'uucp', add a udev uaccess rule, or run with sudo\n", port, accessErr)
+					}
+				} else {
+					switch {
+					case inGroup("dialout"):
+						fmt.Println("[ok] user is in the 'dialout' group")
+					case inGroup("uucp"):
+						fmt.Println("[ok] user is in the 'uucp' group")
+					default:
+						fmt.Println("[--] user is not in 'dialout' or 'uucp' (serial access needs the modem port's group or a udev ACL, or run with sudo)")
+					}
 				}
 			}
 			if _, err := exec.LookPath("adb"); err == nil {
