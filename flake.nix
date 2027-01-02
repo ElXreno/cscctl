@@ -22,7 +22,7 @@
             src = self;
             subPackages = [ "." ];
 
-            vendorHash = "sha256-MeFvdVIl7uZ/HtjeN5MdNjfOA2uXe01q8oDBRzGSIVU=";
+            vendorHash = "sha256-7+dnob2k/lkUEEtEqhVx0w08DJaHPmfcSt/aDgjhF0I=";
 
             meta.mainProgram = "cscctl";
           };
